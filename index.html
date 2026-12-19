@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Jastip: Hitung Harga Jual, Ongkir, dan Untung per Item</title>
+<meta name="description" content="Kalkulator jastip gratis. Hitung modal, harga jual, untung per item, dan pembagian ongkir trip secara proporsional berat. Untuk jastip Jepang, Korea, Singapura, Thailand, China, dan USA. Tanpa daftar, semua dihitung di browser.">
+<meta property="og:title" content="Kalkulator Jastip: Harga Jual dan Untung per Item">
+<meta property="og:description" content="Bagi ongkir trip proporsional berat, hitung fee jastip, dan lihat untung tiap item sebelum buka PO.">
+<meta property="og:type" content="website">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Bagaimana ongkir trip dibagi ke tiap barang?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Ongkir internasional dan biaya operasional satu trip dibagi proporsional terhadap berat tiap barang. Barang yang berat menanggung porsi ongkir lebih besar, bukan dibagi rata."}
+    },
+    {
+      "@type": "Question",
+      "name": "Berapa persen fee jastip yang wajar?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Tidak ada angka tunggal. Banyak jastiper memakai 5 sampai 15 persen dari harga barang untuk nilai menengah, atau nominal tetap per item untuk barang kecil. Patokannya: semua biaya tertutup dan waktu kerja terbayar."}
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah kalkulator ini menghitung bea masuk dan pajak?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Bisa, tetapi tarifnya Anda isi sendiri. Tarif bea masuk dan PPN bergantung pada jenis barang, nilai pabean, dan aturan yang berlaku, jadi kalkulator tidak mengasumsikan tarif. Isi 0 bila tidak ingin menghitung pajak."}
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah angka yang saya isi dikirim ke server?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Tidak. Semua perhitungan berjalan di browser Anda. Satu-satunya permintaan jaringan adalah pengambilan kurs acuan, dan itu bisa dilewati dengan mengisi kurs secara manual."}
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --ink: #0d1117;
+    --ink-2: #3b4451;
+    --muted: #6b7480;
+    --line: #d8dde3;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --brand: #1150AB;
+    --good: #0a7a43;
+    --warn: #9a6400;
+    --bad: #b42318;
+    --radius: 0;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.5;
+    font-size: 16px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  header.site {
+    background: var(--ink);
+    color: #fff;
+    padding: 22px 0 24px;
+    border-bottom: 4px solid var(--brand);
+  }
+  header.site h1 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header.site p { margin: 0; color: #c3cbd6; font-size: 0.95rem; max-width: 60ch; }
+  main { padding: 22px 0 60px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 14px;
+    color: var(--brand);
+  }
+  .grid { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+  .hint { font-size: 0.75rem; color: var(--muted); font-weight: 400; margin-top: 3px; line-height: 1.35; }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: #fff;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: -1px; }
+  .item-row {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 0.9fr 0.7fr auto;
+    gap: 8px;
+    align-items: end;
+    padding: 10px 0;
+    border-bottom: 1px solid #eceff2;
+  }
+  .item-row:last-of-type { border-bottom: 0; }
+  .item-head { display: none; }
+  .btn {
+    display: inline-block;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  .btn:hover { background: #232b36; }
+  .btn.ghost { background: #fff; color: var(--ink); }
+  .btn.ghost:hover { background: #eef1f5; }
+  .btn.small { padding: 8px 12px; font-size: 0.84rem; }
+  .btn.remove { background: #fff; color: var(--bad); border-color: var(--bad); padding: 9px 11px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  #result { display: none; }
+  .summary { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 16px; }
+  .stat { border: 1px solid var(--line); padding: 12px 14px; background: #fbfcfd; }
+  .stat .k { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .stat .v { font-size: 1.2rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 0.9rem; }
+  th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid #eceff2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  .tag { display: inline-block; padding: 2px 7px; font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
+  .tag.good { color: var(--good); }
+  .tag.warn { color: var(--warn); }
+  .tag.bad { color: var(--bad); }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; min-height: 150px; margin-top: 10px; }
+  .note { font-size: 0.82rem; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; font-size: 0.88rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; }
+  .toast.show { opacity: 1; }
+  section.faq, section.info { background: #fff; border: 1px solid var(--line); padding: 18px; margin-bottom: 16px; }
+  section.info h2, section.faq h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  section.faq h3 { font-size: 0.95rem; margin: 16px 0 4px; }
+  section.faq p, section.info p, section.info li { font-size: 0.9rem; color: var(--ink-2); margin: 4px 0; }
+  section.info ul { padding-left: 18px; margin: 8px 0; }
+  footer { border-top: 1px solid var(--line); padding: 18px 0 34px; font-size: 0.8rem; color: var(--muted); }
+  .routes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .routes li { border: 1px solid var(--line); padding: 5px 10px; font-size: 0.8rem; color: var(--ink-2); background: #fbfcfd; }
+  @media (max-width: 720px) {
+    .item-row { grid-template-columns: 1fr 1fr; }
+    .item-row .field-name { grid-column: 1 / -1; }
+    .item-row .remove { grid-column: 1 / -1; justify-self: start; }
+    table { min-width: 640px; }
+    header.site h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <h1>Kalkulator Jastip</h1>
+    <p>Hitung modal, harga jual, dan untung tiap barang dalam satu trip. Ongkir dibagi proporsional berat, bukan rata. Tanpa daftar, jalan di browser kamu.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="card">
+    <h2>1. Pengaturan trip</h2>
+    <div class="grid">
+      <div>
+        <label for="currency">Mata uang barang</label>
+        <select id="currency">
+          <option value="JPY">JPY - Yen Jepang</option>
+          <option value="KRW">KRW - Won Korea</option>
+          <option value="SGD">SGD - Dolar Singapura</option>
+          <option value="MYR">MYR - Ringgit Malaysia</option>
+          <option value="THB">THB - Baht Thailand</option>
+          <option value="CNY">CNY - Yuan China</option>
+          <option value="USD">USD - Dolar Amerika</option>
+          <option value="EUR">EUR - Euro</option>
+          <option value="AUD">AUD - Dolar Australia</option>
+          <option value="GBP">GBP - Pound Inggris</option>
+          <option value="IDR">IDR - Rupiah</option>
+        </select>
+      </div>
+      <div>
+        <label for="rate">Kurs ke Rupiah (1 unit = Rp)</label>
+        <input id="rate" type="number" inputmode="decimal" min="0" step="any" value="110">
+        <div class="hint" id="rateHint">Kurs acuan diambil dari open.er-api.com. Bisa diubah manual, pakai kurs beli bank kamu.</div>
+      </div>
+      <div>
+        <label for="tripShip">Ongkir internasional satu trip (Rp)</label>
+        <input id="tripShip" type="number" inputmode="numeric" min="0" step="1000" value="500000">
+        <div class="hint">Total ongkir/kargo untuk seluruh barang di trip ini.</div>
+      </div>
+      <div>
+        <label for="tripOps">Packing dan biaya operasional trip (Rp)</label>
+        <input id="tripOps" type="number" inputmode="numeric" min="0" step="1000" value="50000">
+        <div class="hint">Bubble wrap, kardus, transport, parkir.</div>
+      </div>
+      <div>
+        <label for="transferFee">Fee transfer atau payment (%)</label>
+        <input id="transferFee" type="number" inputmode="decimal" min="0" step="any" value="0">
+        <div class="hint">Potongan bank, kartu, atau payment gateway dari nilai barang.</div>
+      </div>
+      <div>
+        <label for="feeMode">Cara ambil fee jastip</label>
+        <select id="feeMode">
+          <option value="pct">Persen dari harga barang</option>
+          <option value="fixed">Nominal tetap per item</option>
+        </select>
+      </div>
+      <div>
+        <label for="feeValue">Nilai fee jastip</label>
+        <input id="feeValue" type="number" inputmode="decimal" min="0" step="any" value="10">
+        <div class="hint" id="feeHint">10 berarti 10% dari harga barang.</div>
+      </div>
+      <div>
+        <label for="dutyRate">Bea masuk (%)</label>
+        <input id="dutyRate" type="number" inputmode="decimal" min="0" step="any" value="0">
+        <div class="hint">Isi sendiri sesuai jenis barang. 0 kalau tidak dihitung.</div>
+      </div>
+      <div>
+        <label for="ppnRate">PPN impor (%)</label>
+        <input id="ppnRate" type="number" inputmode="decimal" min="0" step="any" value="0">
+        <div class="hint">Dihitung dari nilai pabean ditambah bea masuk.</div>
+      </div>
+      <div>
+        <label for="roundTo">Bulatkan harga jual ke atas (Rp)</label>
+        <input id="roundTo" type="number" inputmode="numeric" min="0" step="100" value="500">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Barang di trip ini</h2>
+    <div id="items"></div>
+    <div class="actions">
+      <button class="btn ghost small" id="addItem" type="button">+ Tambah barang</button>
+      <button class="btn ghost small" id="loadSample" type="button">Contoh: trip Jepang 3 barang</button>
+      <button class="btn ghost small" id="resetTrip" type="button">Kosongkan</button>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-bottom:16px">
+    <button class="btn" id="calc" type="button">Hitung harga jual dan untung</button>
+  </div>
+
+  <div id="result">
+    <div class="card">
+      <h2>3. Hasil per barang</h2>
+      <div class="summary">
+        <div class="stat"><div class="k">Total modal trip</div><div class="v" id="sumCost">-</div></div>
+        <div class="stat"><div class="k">Total tagihan ke penitip</div><div class="v" id="sumPrice">-</div></div>
+        <div class="stat"><div class="k">Untung bersih</div><div class="v" id="sumProfit">-</div></div>
+        <div class="stat"><div class="k">Margin rata-rata</div><div class="v" id="sumMargin">-</div></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Qty</th>
+              <th>Berat (g)</th>
+              <th>Harga barang (total)</th>
+              <th>Ongkir + ops (total)</th>
+              <th>Pajak (total)</th>
+              <th>Modal/unit</th>
+              <th>Harga jual/unit</th>
+              <th>Untung/unit</th>
+              <th>Margin</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button class="btn ghost small" id="copyQuote" type="button">Salin rincian untuk WhatsApp</button>
+        <button class="btn ghost small" id="copyLink" type="button">Salin link trip ini</button>
+        <button class="btn ghost small" id="printPage" type="button">Cetak / simpan PDF</button>
+      </div>
+      <textarea id="quoteBox" readonly aria-label="Rincian penawaran"></textarea>
+      <p class="note" id="allocNote"></p>
+    </div>
+  </div>
+
+  <section class="info">
+    <h2>Cara kalkulator ini menghitung</h2>
+    <ul>
+      <li><strong>Harga barang</strong> = harga satuan x kurs x jumlah.</li>
+      <li><strong>Porsi ongkir</strong> = ongkir trip x (berat barang ini / total berat semua barang). Biaya operasional trip dibagi dengan cara yang sama.</li>
+      <li><strong>Fee transfer</strong> = persen fee x harga barang. Nilainya menambah modal barang tersebut, bukan dibagi rata.</li>
+      <li><strong>Pajak</strong> (kalau diisi) = bea masuk dari harga barang ditambah porsi ongkir, lalu PPN dihitung dari nilai pabean ditambah bea masuk.</li>
+      <li><strong>Harga jual</strong> = modal per unit + fee jastip, dibulatkan ke atas sesuai pengaturan pembulatan.</li>
+      <li><strong>Untung</strong> = harga jual dikurangi modal. Status merah bila untung di bawah 5% dari harga jual, kuning di bawah 15%, hijau di atasnya.</li>
+    </ul>
+    <p class="note">Kalkulator ini alat bantu hitung, bukan penetapan tarif resmi. Tarif bea masuk dan pajak mengikuti ketentuan yang berlaku dan bisa berbeda per jenis barang. Cek bukti pungutan resmi sebelum menagih penitip.</p>
+  </section>
+
+  <section class="faq">
+    <h2>Pertanyaan yang sering ditanyakan</h2>
+    <h3>Bagaimana ongkir trip dibagi ke tiap barang?</h3>
+    <p>Proporsional berat. Barang 800 gram menanggung porsi ongkir dua kali barang 400 gram di trip yang sama. Ini yang membuat laporan untung jujur: barang berat tidak lagi terlihat untung padahal menyerap ongkir.</p>
+    <h3>Berapa persen fee jastip yang wajar?</h3>
+    <p>Tidak ada angka tunggal. Banyak jastiper memakai 5 sampai 15 persen dari harga barang untuk nilai menengah, atau nominal tetap per item untuk barang kecil. Barang bulky, langka, atau butuh bagasi khusus biasanya lebih tinggi.</p>
+    <h3>Apakah bea masuk dan pajak dihitung otomatis?</h3>
+    <p>Tidak. Tarifnya Anda isi sendiri karena bergantung pada jenis barang, nilai pabean, dan aturan yang berlaku. Isi 0 bila tidak ingin memasukkan pajak ke perhitungan.</p>
+    <h3>Apakah barang titipan kena bea masuk?</h3>
+    <p>Barang bawaan penumpang punya batas nilai bebas bea untuk barang pribadi, sedangkan barang yang dibeli untuk orang lain atau untuk dijual bisa dinilai sebagai bukan barang pribadi. Karena itu kalkulator tidak menebak tarif; isi tarif yang Anda yakini berlaku untuk rute dan jenis barang Anda.</p>
+    <h3>Apakah data saya disimpan?</h3>
+    <p>Angka trip terakhir disimpan di browser kamu sendiri supaya tidak perlu mengetik ulang. Tidak ada data yang dikirim ke server. Link trip hanya berisi angka yang kamu isi sendiri dan kamu kontrol saat membagikannya.</p>
+    <h3>Bisa untuk rute mana saja?</h3>
+    <p>Semua rute. Kurs dan mata uang bisa diganti bebas: jastip Jepang, Korea, Singapura, Malaysia, Thailand, China, Amerika, Eropa, Australia, atau jastip dalam negeri dengan kurs 1.</p>
+    <ul class="routes">
+      <li>Jastip Jepang</li>
+      <li>Jastip Korea</li>
+      <li>Jastip Singapura</li>
+      <li>Jastip Malaysia</li>
+      <li>Jastip Thailand</li>
+      <li>Jastip China</li>
+      <li>Jastip USA</li>
+    </ul>
+  </section>
+
+  <footer class="wrap">
+    <p>Kalkulator Jastip, alat hitung gratis untuk jastiper dan personal shopper di Indonesia. Semua perhitungan berjalan di browser.</p>
+  </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var els = {
+    currency: document.getElementById("currency"),
+    rate: document.getElementById("rate"),
+    tripShip: document.getElementById("tripShip"),
+    tripOps: document.getElementById("tripOps"),
+    transferFee: document.getElementById("transferFee"),
+    feeMode: document.getElementById("feeMode"),
+    feeValue: document.getElementById("feeValue"),
+    dutyRate: document.getElementById("dutyRate"),
+    ppnRate: document.getElementById("ppnRate"),
+    roundTo: document.getElementById("roundTo"),
+    items: document.getElementById("items"),
+    result: document.getElementById("result"),
+    tbody: document.getElementById("tbody"),
+    sumCost: document.getElementById("sumCost"),
+    sumPrice: document.getElementById("sumPrice"),
+    sumProfit: document.getElementById("sumProfit"),
+    sumMargin: document.getElementById("sumMargin"),
+    quoteBox: document.getElementById("quoteBox"),
+    allocNote: document.getElementById("allocNote"),
+    feeHint: document.getElementById("feeHint"),
+    rateHint: document.getElementById("rateHint"),
+    toast: document.getElementById("toast")
+  };
+
+  var START_ITEMS = [
+    { name: "", price: 0, weight: 500, qty: 1 }
+  ];
+
+  var state = { items: START_ITEMS.slice() };
+
+  function num(el) {
+    var v = parseFloat(el.value);
+    return isNaN(v) ? 0 : v;
+  }
+
+  function rupiah(n) {
+    if (!isFinite(n)) n = 0;
+    return "Rp " + Math.round(n).toLocaleString("id-ID");
+  }
+
+  function pct(n) {
+    if (!isFinite(n)) n = 0;
+    return n.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
+  }
+
+  function ceilTo(n, step) {
+    if (!step || step <= 0) return Math.round(n);
+    return Math.ceil(n / step) * step;
+  }
+
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    setTimeout(function () { els.toast.classList.remove("show"); }, 1800);
+  }
+
+  function itemRowHtml(it, i) {
+    return '' +
+      '<div class="item-row" data-i="' + i + '">' +
+        '<div class="field-name"><label>Nama barang</label>' +
+          '<input class="f-name" type="text" value="' + escapeAttr(it.name) + '" placeholder="Contoh: Skincare Jepang"></div>' +
+        '<div><label>Harga satuan (' + els.currency.value + ')</label>' +
+          '<input class="f-price" type="number" inputmode="decimal" min="0" step="any" value="' + (it.price || 0) + '"></div>' +
+        '<div><label>Berat per unit (gram)</label>' +
+          '<input class="f-weight" type="number" inputmode="numeric" min="0" step="1" value="' + (it.weight || 0) + '"></div>' +
+        '<div><label>Qty</label>' +
+          '<input class="f-qty" type="number" inputmode="numeric" min="1" step="1" value="' + (it.qty || 1) + '"></div>' +
+        '<button class="btn remove small" type="button" data-remove="' + i + '">Hapus</button>' +
+      '</div>';
+  }
+
+  function escapeAttr(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderItems() {
+    els.items.innerHTML = state.items.map(itemRowHtml).join("");
+  }
+
+  function readItems() {
+    var rows = els.items.querySelectorAll(".item-row");
+    var out = [];
+    rows.forEach(function (row) {
+      out.push({
+        name: row.querySelector(".f-name").value.trim(),
+        price: parseFloat(row.querySelector(".f-price").value) || 0,
+        weight: parseFloat(row.querySelector(".f-weight").value) || 0,
+        qty: Math.max(1, parseInt(row.querySelector(".f-qty").value, 10) || 1)
+      });
+    });
+    return out;
+  }
+
+  function readSettings() {
+    return {
+      currency: els.currency.value,
+      rate: num(els.rate),
+      tripShip: num(els.tripShip),
+      tripOps: num(els.tripOps),
+      transferFee: num(els.transferFee),
+      feeMode: els.feeMode.value,
+      feeValue: num(els.feeValue),
+      dutyRate: num(els.dutyRate),
+      ppnRate: num(els.ppnRate),
+      roundTo: num(els.roundTo)
+    };
+  }
+
+  function compute(settings, items) {
+    var totalWeight = items.reduce(function (a, it) { return a + it.weight * it.qty; }, 0);
+    var rows = items.map(function (it, idx) {
+      var unitWeight = it.weight;
+      var itemWeight = unitWeight * it.qty;
+      var share = totalWeight > 0 ? itemWeight / totalWeight : (items.length ? 1 / items.length : 0);
+      var goodsUnit = it.price * settings.rate;
+      var shipUnit = settings.tripShip * share / it.qty;
+      var opsUnit = settings.tripOps * share / it.qty;
+      var transferUnit = goodsUnit * settings.transferFee / 100;
+      var cifUnit = goodsUnit + shipUnit;
+      var dutyUnit = cifUnit * settings.dutyRate / 100;
+      var ppnUnit = (cifUnit + dutyUnit) * settings.ppnRate / 100;
+      var taxUnit = dutyUnit + ppnUnit;
+      var feeUnit = settings.feeMode === "pct" ? goodsUnit * settings.feeValue / 100 : settings.feeValue;
+      var costUnit = goodsUnit + shipUnit + opsUnit + transferUnit + taxUnit;
+      var rawPrice = costUnit + feeUnit;
+      var priceUnit = ceilTo(rawPrice, settings.roundTo);
+      var profitUnit = priceUnit - costUnit;
+      var margin = priceUnit > 0 ? profitUnit / priceUnit * 100 : 0;
+      return {
+        idx: idx,
+        name: it.name || ("Barang " + (idx + 1)),
+        qty: it.qty,
+        weight: it.weight,
+        totalWeight: itemWeight,
+        share: share,
+        goodsUnit: goodsUnit,
+        shipUnit: shipUnit,
+        opsUnit: opsUnit,
+        transferUnit: transferUnit,
+        taxUnit: taxUnit,
+        costUnit: costUnit,
+        feeUnit: feeUnit,
+        priceUnit: priceUnit,
+        profitUnit: profitUnit,
+        margin: margin,
+        cost: costUnit * it.qty,
+        price: priceUnit * it.qty,
+        profit: profitUnit * it.qty
+      };
+    });
+    var totals = rows.reduce(function (acc, r) {
+      acc.cost += r.cost;
+      acc.price += r.price;
+      acc.profit += r.profit;
+      return acc;
+    }, { cost: 0, price: 0, profit: 0 });
+    totals.margin = totals.price > 0 ? totals.profit / totals.price * 100 : 0;
+    totals.weight = totalWeight;
+    return { rows: rows, totals: totals };
+  }
+
+  function statusOf(margin) {
+    if (margin < 5) return { cls: "bad", text: "Tipis" };
+    if (margin < 15) return { cls: "warn", text: "Awas" };
+    return { cls: "good", text: "Aman" };
+  }
+
+  function render(res, settings) {
+    els.result.style.display = "block";
+    els.tbody.innerHTML = res.rows.map(function (r) {
+      var st = statusOf(r.margin);
+      return "<tr>" +
+        "<td>" + escapeAttr(r.name) + "</td>" +
+        "<td>" + r.qty + "</td>" +
+        "<td>" + r.weight.toLocaleString("id-ID") + "</td>" +
+        "<td>" + rupiah(r.goodsUnit * r.qty) + "</td>" +
+        "<td>" + rupiah((r.shipUnit + r.opsUnit) * r.qty) + "</td>" +
+        "<td>" + rupiah(r.taxUnit * r.qty) + "</td>" +
+        "<td>" + rupiah(r.costUnit) + "</td>" +
+        "<td>" + rupiah(r.priceUnit) + "</td>" +
+        "<td>" + rupiah(r.profitUnit) + "</td>" +
+        "<td>" + pct(r.margin) + "</td>" +
+        "<td><span class=\"tag " + st.cls + "\">" + st.text + "</span></td>" +
+        "</tr>";
+    }).join("");
+
+    els.sumCost.textContent = rupiah(res.totals.cost);
+    els.sumPrice.textContent = rupiah(res.totals.price);
+    els.sumProfit.textContent = rupiah(res.totals.profit);
+    els.sumMargin.textContent = pct(res.totals.margin);
+    els.allocNote.textContent = "Total berat trip " + res.totals.weight.toLocaleString("id-ID") +
+      " gram. Ongkir " + rupiah(settings.tripShip) + " dan biaya operasional " + rupiah(settings.tripOps) +
+      " dibagi proporsional berat.";
+
+    els.quoteBox.value = buildQuote(res, settings);
+  }
+
+  function buildQuote(res, settings) {
+    var lines = [];
+    lines.push("RINCIAN JASTIP");
+    lines.push("Kurs: 1 " + settings.currency + " = " + rupiah(settings.rate));
+    lines.push("");
+    res.rows.forEach(function (r) {
+      lines.push((r.idx + 1) + ". " + r.name + " x" + r.qty);
+      lines.push("   Harga barang : " + rupiah(r.goodsUnit) + " / unit");
+      lines.push("   Porsi ongkir : " + rupiah(r.shipUnit + r.opsUnit) + " / unit");
+      if (r.taxUnit > 0) lines.push("   Pajak        : " + rupiah(r.taxUnit) + " / unit");
+      lines.push("   Modal        : " + rupiah(r.costUnit) + " / unit");
+      lines.push("   Harga ke Anda: " + rupiah(r.priceUnit) + " / unit (x" + r.qty + " = " + rupiah(r.price) + ")");
+    });
+    lines.push("");
+    lines.push("Total tagihan: " + rupiah(res.totals.price));
+    lines.push("Total berat kirim: " + res.totals.weight.toLocaleString("id-ID") + " gram");
+    lines.push("");
+    lines.push("Harga sudah termasuk pembagian ongkir trip dan fee jastip. Ongkir lokal ke alamat Anda belum termasuk.");
+    return lines.join("\n");
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem("jastip_calc_v1", JSON.stringify({ s: readSettings(), i: readItems() }));
+    } catch (e) {}
+  }
+
+  function restore() {
+    try {
+      var raw = localStorage.getItem("jastip_calc_v1");
+      if (!raw) return false;
+      var saved = JSON.parse(raw);
+      if (saved && saved.s) {
+        var s = saved.s;
+        els.currency.value = s.currency || "JPY";
+        els.rate.value = s.rate != null ? s.rate : 110;
+        els.tripShip.value = s.tripShip != null ? s.tripShip : 0;
+        els.tripOps.value = s.tripOps != null ? s.tripOps : 0;
+        els.transferFee.value = s.transferFee != null ? s.transferFee : 0;
+        els.feeMode.value = s.feeMode || "pct";
+        els.feeValue.value = s.feeValue != null ? s.feeValue : 10;
+        els.dutyRate.value = s.dutyRate != null ? s.dutyRate : 0;
+        els.ppnRate.value = s.ppnRate != null ? s.ppnRate : 0;
+        els.roundTo.value = s.roundTo != null ? s.roundTo : 500;
+      }
+      if (saved && saved.i && saved.i.length) state.items = saved.i;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function encodeState(obj) {
+    try {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/=+$/, "");
+    } catch (e) { return ""; }
+  }
+
+  function decodeState(str) {
+    try {
+      var pad = str + "===".slice((str.length + 3) % 4);
+      return JSON.parse(decodeURIComponent(escape(atob(pad))));
+    } catch (e) { return null; }
+  }
+
+  function syncFeeHint() {
+    els.feeHint.textContent = els.feeMode.value === "pct"
+      ? els.feeValue.value + " berarti " + els.feeValue.value + "% dari harga barang."
+      : "Nominal rupiah tetap untuk setiap unit barang.";
+  }
+
+  function syncCurrencyLabels() {
+    renderItems();
+  }
+
+  function loadFromHash() {
+    if (!location.hash || location.hash.length < 3) return false;
+    var data = decodeState(location.hash.slice(1));
+    if (!data || !data.i) return false;
+    if (data.s) {
+      els.currency.value = data.s.currency || "JPY";
+      els.rate.value = data.s.rate;
+      els.tripShip.value = data.s.tripShip;
+      els.tripOps.value = data.s.tripOps;
+      els.transferFee.value = data.s.transferFee;
+      els.feeMode.value = data.s.feeMode || "pct";
+      els.feeValue.value = data.s.feeValue;
+      els.dutyRate.value = data.s.dutyRate || 0;
+      els.ppnRate.value = data.s.ppnRate || 0;
+      els.roundTo.value = data.s.roundTo || 0;
+    }
+    state.items = data.i;
+    return true;
+  }
+
+  function runCalc() {
+    state.items = readItems();
+    var settings = readSettings();
+    var res = compute(settings, state.items);
+    render(res, settings);
+    persist();
+  }
+
+  els.items.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-remove]");
+    if (!btn) return;
+    var i = parseInt(btn.getAttribute("data-remove"), 10);
+    state.items = readItems();
+    state.items.splice(i, 1);
+    if (!state.items.length) state.items = [{ name: "", price: 0, weight: 0, qty: 1 }];
+    renderItems();
+  });
+
+  els.currency.addEventListener("change", function () {
+    state.items = readItems();
+    renderItems();
+    fetchRate();
+  });
+
+  els.feeMode.addEventListener("change", syncFeeHint);
+  els.feeValue.addEventListener("input", syncFeeHint);
+
+  document.getElementById("addItem").addEventListener("click", function () {
+    state.items = readItems();
+    state.items.push({ name: "", price: 0, weight: 0, qty: 1 });
+    renderItems();
+  });
+
+  document.getElementById("loadSample").addEventListener("click", function () {
+    els.currency.value = "JPY";
+    els.rate.value = 110;
+    els.tripShip.value = 500000;
+    els.tripOps.value = 50000;
+    els.transferFee.value = 1;
+    els.feeMode.value = "pct";
+    els.feeValue.value = 10;
+    els.dutyRate.value = 0;
+    els.ppnRate.value = 0;
+    els.roundTo.value = 500;
+    state.items = [
+      { name: "Skincare set", price: 4800, weight: 600, qty: 2 },
+      { name: "Sneakers", price: 12000, weight: 1100, qty: 1 },
+      { name: "Stiker dan keychain", price: 600, weight: 80, qty: 10 }
+    ];
+    renderItems();
+    syncFeeHint();
+    runCalc();
+  });
+
+  document.getElementById("resetTrip").addEventListener("click", function () {
+    state.items = [{ name: "", price: 0, weight: 0, qty: 1 }];
+    renderItems();
+    els.result.style.display = "none";
+    persist();
+  });
+
+  document.getElementById("calc").addEventListener("click", runCalc);
+
+  document.getElementById("copyQuote").addEventListener("click", function () {
+    var text = els.quoteBox.value;
+    copyText(text).then(function () { toast("Rincian disalin ke clipboard"); }, function () {
+      els.quoteBox.select();
+      toast("Tekan Ctrl/Cmd+C untuk menyalin");
+    });
+  });
+
+  document.getElementById("copyLink").addEventListener("click", function () {
+    state.items = readItems();
+    var encoded = encodeState({ s: readSettings(), i: state.items });
+    var url = location.origin + location.pathname + "#" + encoded;
+    copyText(url).then(function () { toast("Link trip disalin"); }, function () { toast("Gagal menyalin link"); });
+  });
+
+  document.getElementById("printPage").addEventListener("click", function () { window.print(); });
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        resolve();
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function fetchRate() {
+    var cur = els.currency.value;
+    if (cur === "IDR") {
+      els.rate.value = 1;
+      els.rateHint.textContent = "Rupiah, kurs 1. Untuk jastip dalam negeri.";
+      return;
+    }
+    els.rateHint.textContent = "Mengambil kurs acuan...";
+    fetch("https://open.er-api.com/v6/latest/" + cur)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.rates && d.rates.IDR) {
+          els.rate.value = Math.round(d.rates.IDR * 100) / 100;
+          els.rateHint.textContent = "Kurs acuan " + (d.time_last_update_utc || "terbaru") + ". Ubah manual pakai kurs beli bank kamu.";
+        } else {
+          els.rateHint.textContent = "Kurs otomatis gagal diambil. Isi manual pakai kurs beli bank kamu.";
+        }
+      })
+      .catch(function () {
+        els.rateHint.textContent = "Kurs otomatis gagal diambil. Isi manual pakai kurs beli bank kamu.";
+      });
+  }
+
+  // Boot
+  var usedHash = loadFromHash();
+  if (!usedHash) restore();
+  renderItems();
+  syncFeeHint();
+
+  if (usedHash) {
+    var settings0 = readSettings();
+    render(compute(settings0, state.items), settings0);
+  }
+})();
+</script>
+</body>
+</html>
